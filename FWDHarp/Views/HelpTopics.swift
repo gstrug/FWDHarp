@@ -146,7 +146,7 @@ enum HelpTopic: String {
         case .ring:
             return "How long a plate note sounds: While Held (until your finger leaves the string), short, medium or long, or until the chord changes."
         case .scale:
-            return "What the plate offers. Chord: only the chord's notes. Melody, Pentatonic, Minor Pentatonic and Blues add notes for tunes, always ones that fit the chord held, so nothing sounds wrong. Chromatic has every note, for playing melodies note by note; it does not follow the chord, so some notes will clash."
+            return "What the plate offers. Chord: only the chord's notes. Melody, Pentatonic, Minor Pentatonic and Blues add notes for tunes, always ones that fit the chord held, so nothing sounds wrong. Chromatic has every note, for playing melodies note by note, so some will clash. Every scale needs a pad held, as Chord does, and starts on that chord's root (Melody over Dm in C is D Dorian); the chord's own notes are the brighter strings."
         case .strings:
             return "How many strings the plate has, in the same height: 10 for three octaves of a chord, more for a finer, wider plate."
         case .octave:

@@ -85,11 +85,13 @@ nonisolated enum StrumPlate {
     /// scales) stay where they were.
     static func plate(chord: Chord?, key: MusicKey, scale: PlateScale, strings: Int, octaveShift: Int,
                       pattern: PlatePattern, custom: [Int]) -> [Int] {
+        // Every scale needs a pad, as Chord does (Graham, 2026-12-01: the pads should
+        // work the same whatever the scale). Without one the plate is silent.
         func build(_ chord: Chord?, from bottom: Int) -> [Int] {
+            guard let chord else { return [] }
             if scale != .chord {
                 return notes(for: scale, in: key, chord: chord, strings: strings, from: bottom, pattern: pattern)
             }
-            guard let chord else { return [] }
             return notes(for: chord, strings: strings, from: bottom, pattern: pattern, custom: custom)
         }
         let usual = lowestNote(in: key, octaveShift: octaveShift)
@@ -124,13 +126,12 @@ nonisolated enum StrumPlate {
     static func notes(for scale: PlateScale, in key: MusicKey, chord: Chord?, strings: Int,
                       from bottom: Int, pattern: PlatePattern) -> [Int] {
         guard let classes = scale.pitchClasses(in: key, chord: chord) else { return [] }
-        // The bottom string is one of the chord's notes, as in Chord mode: the first at
-        // or above the plate's bottom, so a scale never starts on a clash (2026-11-23).
-        let home = Set((chord ?? key.tonicChord).pitchClasses)
-        // Chromatic stays put on the key's note: a tune's notes must not move when the
-        // chord changes (2026-11-25).
-        let start = scale == .chromatic ? bottom
-            : (bottom..<(bottom + 12)).first { home.contains($0 % 12) } ?? bottom
+        // Centred on the chord (Graham, 2026-12-01): the bottom string is the held
+        // chord's root, the first at or above the plate's bottom, so Melody over Dm in C
+        // runs D to D (Dorian), over G G to G (Mixolydian). Chromatic too, for
+        // consistency. (Before: the first chord note of any kind; Chromatic on the key.)
+        let root = (chord ?? key.tonicChord).root
+        let start = (bottom..<(bottom + 12)).first { $0 % 12 == root } ?? bottom
         let tones = notes(pitchClasses: classes, strings: strings * 2 + 4, from: start)
         let chordOnly: Set<PlatePattern> = [.bassAndChord, .custom]
         return ordered(tones, strings: strings, pattern: chordOnly.contains(pattern) ? .straight : pattern,

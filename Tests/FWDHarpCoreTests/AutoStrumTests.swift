@@ -297,8 +297,8 @@ final class ScaleTests: XCTestCase {
     }
 
     func testChromaticHasEveryNote() {
-        XCTAssertEqual(plate(.chromatic, chord: c.chord(degree: 5), strings: 13), Array(48...60),
-                       "every note, whatever the chord")
+        XCTAssertEqual(plate(.chromatic, chord: c.chord(degree: 5), strings: 13), Array(55...67),
+                       "every note, from the chord's root")
         XCTAssertNil(PlateScale.chromatic.autoStrumColour(in: c, chord: c.chord(degree: 1)))
     }
 
@@ -314,7 +314,7 @@ final class ScaleTests: XCTestCase {
     func testMelodyLeavesOutTheClashingNote() {
         XCTAssertEqual(names(plate(.major, strings: 6)), ["C", "D", "E", "G", "A", "B"], "no F over C")
         XCTAssertEqual(names(plate(.major, chord: c.chord(degree: 5), strings: 6)),
-                       ["D", "E", "F", "G", "A", "B"], "no C over G; from D, G's first note above C3")
+                       ["G", "A", "B", "D", "E", "F"], "no C over G; from G, its root: G Mixolydian")
         let am = c.chord(degree: 6)
         XCTAssertEqual(Set(names(plate(.major, chord: am, strings: 6))), ["A", "B", "C", "D", "E", "G"], "no F over Am")
         let aMinor = MusicKey(tonic: 9, minor: true)
@@ -352,9 +352,11 @@ final class ScaleTests: XCTestCase {
     func testScalesStartOnAChordNote() {
         let g = plate(.pentatonic, key: MusicKey(tonic: 7), shift: -1)
         XCTAssertEqual(g.first, 43, "G2, the key's note, a note of its home chord")
-        XCTAssertEqual(plate(.blues, chord: c.chord(degree: 5)).first, 50,
-                       "over G the plate starts on D3, G's first note above the bottom (C3)")
-        XCTAssertEqual(plate(.major, chord: c.chord(degree: 4)).first, 48, "over F: C3, F's own 5th")
+        XCTAssertEqual(plate(.blues, chord: c.chord(degree: 5)).first, 55,
+                       "over G the plate starts on G3, its root above the bottom (C3)")
+        XCTAssertEqual(plate(.major, chord: c.chord(degree: 4)).first, 53, "over F: F3")
+        XCTAssertEqual(names(Array(plate(.major, chord: c.chord(degree: 2), strings: 8))),
+                       ["D", "E", "F", "G", "A", "B", "C", "D"], "over Dm: D Dorian")
     }
 
     func testPlateOrdersWorkOnScales() {
@@ -364,6 +366,16 @@ final class ScaleTests: XCTestCase {
 
     func testChordMeansNoScale() {
         XCTAssertEqual(plate(.chord), [])
+    }
+
+    func testEveryScaleNeedsAPad() {
+        for scale in PlateScale.allCases {
+            XCTAssertEqual(StrumPlate.plate(chord: nil, key: c, scale: scale, strings: 13, octaveShift: 0,
+                                            pattern: .straight, custom: [1, 3, 5]), [], scale.title)
+            XCTAssertEqual(StrumPlate.plate(chord: c.chord(degree: 1), key: c, scale: scale, strings: 13,
+                                            octaveShift: 0, pattern: .straight, custom: [1, 3, 5]).count,
+                           13, scale.title)
+        }
     }
 
     func testArpeggiosTakeAPentatonicsColour() {
