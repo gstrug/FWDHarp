@@ -383,3 +383,12 @@ and quarantine (`Store/SongPersistence.swift`). Bring each with its tests.
   (4 items' minimum width > the pads' side). Now `Views/LiveMix.swift` LiveMixStrips:
   upright StudioFaders (up to 220 high, hidden under 60) + M S, in the room above the
   pads; the pads are framed to their fixed height at the bottom (layoutPriority 1).
+- 2026-12-01: after build 5. Controls above the pads are three rows (AutoStrumBar:
+  AUTO, pattern, OCT; RhythmControls: style, INTRO/OUTRO, A, B, FILL; TransportBar:
+  START, SYNC, tempo, TAP/CLOCK, beat lights) — TAP wrapped alone in 11" portrait.
+  Pads: iii in the middle, vi outside (gridPosition swapped). HOLD is a pad
+  (PadLayout.holdFrame, right of vi, modifier size; MultiTouchSurface toggles it;
+  Learn/help overlays) and ONLY latches: the "kept chord ends when the drums stop"
+  hook in HarpPlayer is gone. Conductor.autoEndedWithBand: STOP and the outro's end
+  stop auto-strum on the same tick (final hit = chord for every rhythmic pattern);
+  cleared by a new pad, retrigger, AUTO on or START.
