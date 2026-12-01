@@ -130,6 +130,17 @@ final class PadTests: XCTestCase {
         XCTAssertNil(layout.pad(at: CGPoint(x: -5, y: -5)))
     }
 
+    func testViIsOutsideIiiAndHoldBesideIt() {
+        let layout = PadLayout(size: CGSize(width: 435, height: 315))
+        XCTAssertLessThan(layout.frame(of: .three).minX, layout.frame(of: .six).minX, "iii in the middle, vi outside")
+        let hold = layout.holdFrame
+        XCTAssertGreaterThan(hold.minX, layout.frame(of: .six).maxX, "HOLD to the right of vi")
+        XCTAssertEqual(hold.midY, layout.frame(of: .six).midY, accuracy: 0.001, "level with it")
+        XCTAssertLessThanOrEqual(hold.maxX, layout.origin.x + PadLayout.gridSize.width * layout.unit + 0.001)
+        for pad in ChordPad.allCases { XCTAssertFalse(hold.intersects(layout.frame(of: pad)), "\(pad)") }
+        XCTAssertNil(layout.pad(at: CGPoint(x: hold.midX, y: hold.midY)))
+    }
+
     func testPadsKeepTheirPortraitSizeUnderTheHand() {
         // An 11-inch iPad: 834 points across in portrait.
         let unit = PadLayout.unit(forShortSide: 834)

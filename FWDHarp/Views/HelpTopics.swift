@@ -103,7 +103,7 @@ enum HelpTopic: String {
         case .autoStrum:
             return "With AUTO lit, pressing a chord pad plays the pattern for you, in time. Without it, the pads only choose the chord and the plate makes the sound."
         case .hold:
-            return "Keeps the last chord after you lift your hand, so auto-strum (or the plate) carries on with it until another pad is pressed. Tap a kept 7th or sus again to take it off. Turning HOLD off lets the chord go; with HOLD on it also ends when the drums stop."
+            return "Keeps the last chord after you lift your hand, so auto-strum (or the plate) carries on with it until another pad is pressed. Tap a kept 7th or sus again to take it off. Turning HOLD off lets the chord go. It sits beside the vi pad."
         case .autoPattern:
             return "What auto-strum plays. Style plays the rhythm style's own harp part; the others are arpeggios up, down and up-and-down (over one or two octaves), block chords, bass and chord, or a single sweep each time a pad is pressed."
         case .tempo:
@@ -114,7 +114,7 @@ enum HelpTopic: String {
             return "The tempo comes from the MIDI clock being followed (MIDI ▸ Clock In), so it can't be changed here. Lit once the clock arrives."
 
         case .rhythmStart:
-            return "Starts and stops the drums and bass. With INTRO lit they begin with the style's intro."
+            return "Starts and stops the drums and bass. With INTRO lit they begin with the style's intro. Auto-strum stops with them; the next pad starts it again."
         case .rhythmSync:
             return "Waits, and starts the drums with your first chord pad (with AUTO on) or your first strum (with it off)."
         case .rhythmStyle:

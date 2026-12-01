@@ -96,9 +96,10 @@ nonisolated enum ChordPad: String, CaseIterable, Codable {
         case .four: return CGPoint(x: 0, y: 0)
         case .one: return CGPoint(x: 1.1, y: 0)
         case .five: return CGPoint(x: 2.2, y: 0)
+        // vi on the outside, iii in the middle (Graham, 2026-12-01: swapped).
         case .two: return CGPoint(x: 0, y: 1.1)
-        case .six: return CGPoint(x: 1.1, y: 1.1)
-        case .three: return CGPoint(x: 2.2, y: 1.1)
+        case .three: return CGPoint(x: 1.1, y: 1.1)
+        case .six: return CGPoint(x: 2.2, y: 1.1)
         // The thumb's row, smaller pads, centred where Dm sat relative to C before.
         case .seven: return CGPoint(x: 1.85, y: 2.35)
         case .sus2: return CGPoint(x: 2.7, y: 2.35)
@@ -149,6 +150,16 @@ nonisolated struct PadLayout: Equatable {
 
     func pad(at point: CGPoint) -> ChordPad? {
         ChordPad.allCases.first { frame(of: $0).contains(point) }
+    }
+
+    /// HOLD, a modifier-sized pad to the right of vi (Graham, 2026-12-01), level with
+    /// the middle of that row.
+    static let holdPosition = CGPoint(x: 3.3, y: 1.1 + (0.94 - 0.78) / 2)
+
+    var holdFrame: CGRect {
+        let side = unit * 0.78
+        return CGRect(x: origin.x + Self.holdPosition.x * unit, y: origin.y + Self.holdPosition.y * unit,
+                      width: side, height: side)
     }
 }
 

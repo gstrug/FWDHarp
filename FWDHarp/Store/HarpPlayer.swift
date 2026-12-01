@@ -70,11 +70,9 @@ final class HarpPlayer: ObservableObject {
             status.bar = 0
             status.beat = 0
             guard status != rhythm else { return }
-            let stopped = rhythm.running && !status.running
             rhythm = status
-            // With HOLD on, the kept chord ends with the band, so auto-strum stops
-            // with the drums (Graham, 2026-11-22), after STOP or an outro.
-            if stopped, selection.isHolding { stopKeptChord() }
+            // Auto-strum stops with the band in the conductor itself, on the same tick
+            // (2026-12-01); HOLD only keeps the chord.
         }
         strummer.onClockTempo = { [weak self] bpm in self?.clockTempo = bpm }
         // Redraw when the key (in the store's setup) changes.

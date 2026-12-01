@@ -25,8 +25,11 @@ struct ContentView: View {
                 // MIX puts the mixer here, in place of the pads, so the plate beside it
                 // can be played while its level is set.
                 VStack(alignment: .leading, spacing: 10) {
+                    // Three rows (Graham, 2026-12-01): auto-strum, the rhythm style,
+                    // the transport.
                     AutoStrumBar(player: player)
                     RhythmControls(player: player)
+                    TransportBar(player: player)
                     if showMixer {
                         MixerPanel(player: player, onDone: { showMixer = false })
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -450,15 +453,6 @@ private struct AutoStrumBar: View {
                              accessibilityLabel: "Auto-strum: pressing a pad plays the pattern")
                 .midiLearnable(.autoStrum)
                 .helpTag(.autoStrum)
-            StudioToggleChip(title: "HOLD",
-                             isOn: Binding(get: { player.selection.isHolding },
-                                           set: { player.setHolding($0) }),
-                             tint: .orange,
-                             accessibilityLabel: "Hold: keep the last chord after lifting your hand")
-                .midiLearnable(.hold)
-                .helpTag(.hold)
-            // No STOP here: HOLD off lets the kept chord go, and with HOLD on it ends
-            // when the drums stop (Graham, 2026-11-22).
             Menu {
                 ForEach(AutoStrumPattern.allCases, id: \.self) { pattern in
                     Button {
@@ -487,30 +481,6 @@ private struct AutoStrumBar: View {
             OctaveStepper(value: player.autoOctaveShift, name: "Auto-strum octave",
                           up: .autoOctaveUp, down: .autoOctaveDown) { player.shiftAutoOctave(by: $0) }
                 .helpTag(.autoOctave)
-
-            // One tempo for auto-strum and the rhythm section. Following a MIDI clock,
-            // it shows the clock's tempo and can't be changed here.
-            let following = player.isFollowingClock
-            StudioReadout(value: Binding(get: { following ? (player.clockTempo ?? player.tempo) : player.tempo },
-                                         set: { if !following { player.setTempo($0) } }),
-                          range: AutoStrum.tempoRange,
-                          defaultValue: AutoStrum.defaultTempo,
-                          unit: "BPM",
-                          accessibilityLabel: following ? "Tempo, from the MIDI clock" : "Tempo",
-                          format: { String(format: following ? "%.1f" : "%.0f", $0) })
-                .disabled(following)
-                .midiLearnable(.tempo)
-                .helpTag(following ? .clockTempo : .tempo)
-            if following {
-                StudioChipLabel(title: "CLOCK", tint: .cyan, look: player.clockTempo == nil ? .off : .on)
-                    .accessibilityLabel(player.clockTempo == nil ? "Waiting for MIDI clock" : "Following MIDI clock")
-                    .helpTag(.clockTempo, instance: "chip")
-            } else {
-                StudioTapButton(title: "TAP") { player.tapTempo() }
-                    .accessibilityLabel("Tap tempo")
-                    .midiLearnable(.tapTempo)
-                    .helpTag(.tapTempo)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -528,20 +498,6 @@ private struct RhythmControls: View {
     var body: some View {
         // Wraps onto a second line where it doesn't fit (portrait), as FWD's rows do.
         FlowLayout(horizontalSpacing: 10, verticalSpacing: 8) {
-            StudioToggleChip(title: running ? "STOP" : "START",
-                             isOn: Binding(get: { running }, set: { _ in player.toggleRhythm() }),
-                             tint: .green,
-                             accessibilityLabel: "Start or stop the drums and bass")
-                .midiLearnable(.rhythmStartStop)
-                .helpTag(.rhythmStart)
-            StudioToggleChip(title: "SYNC",
-                             isOn: Binding(get: { player.isRhythmArmed }, set: { player.armRhythm($0) }),
-                             tint: .cyan,
-                             accessibilityLabel: "Start the drums and bass with the first pad or strum")
-                .disabled(running)
-                .opacity(running ? 0.45 : 1)
-                .midiLearnable(.rhythmSync)
-                .helpTag(.rhythmSync)
             Menu {
                 ForEach(RhythmStyle.allCases, id: \.self) { style in
                     Button {
@@ -567,15 +523,6 @@ private struct RhythmControls: View {
             }
             .accessibilityLabel("Rhythm style: \(player.rhythmStyle.title)")
             .helpTag(.rhythmStyle)
-            ForEach(RhythmVariation.allCases, id: \.self) { variation in
-                StudioToggleChip(title: variation.title,
-                                 isOn: Binding(get: { player.rhythmVariation == variation },
-                                               set: { _ in player.setRhythmVariation(variation) }),
-                                 tint: StudioStyle.displayText,
-                                 accessibilityLabel: "Variation \(variation.title)")
-                    .midiLearnable(variation == .a ? .variationA : .variationB)
-                    .helpTag(.rhythmVariation, instance: variation.title)
-            }
             // INTRO before the start (it goes off once played); then OUTRO, which plays
             // the style's ending and stops the band (Graham, 2026-11-22).
             if running && !player.rhythm.intro {
@@ -594,12 +541,72 @@ private struct RhythmControls: View {
                     .midiLearnable(.introOutro)
                     .helpTag(.intro)
             }
+            ForEach(RhythmVariation.allCases, id: \.self) { variation in
+                StudioToggleChip(title: variation.title,
+                                 isOn: Binding(get: { player.rhythmVariation == variation },
+                                               set: { _ in player.setRhythmVariation(variation) }),
+                                 tint: StudioStyle.displayText,
+                                 accessibilityLabel: "Variation \(variation.title)")
+                    .midiLearnable(variation == .a ? .variationA : .variationB)
+                    .helpTag(.rhythmVariation, instance: variation.title)
+            }
             StudioTapButton(title: "FILL") { player.fill() }
                 .disabled(!running || player.rhythm.intro || player.rhythm.outro)
                 .opacity(!running || player.rhythm.intro || player.rhythm.outro ? 0.45 : 1)
                 .accessibilityLabel("Fill to the end of the bar")
                 .midiLearnable(.fill)
                 .helpTag(.fill)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The transport (Graham, 2026-12-01: a row of its own): START / STOP, SYNC, the one
+/// tempo for auto-strum and the rhythm section, TAP, and the beat lights.
+private struct TransportBar: View {
+    @ObservedObject var player: HarpPlayer
+
+    private var running: Bool { player.rhythm.running }
+
+    var body: some View {
+        FlowLayout(horizontalSpacing: 10, verticalSpacing: 8) {
+            StudioToggleChip(title: running ? "STOP" : "START",
+                             isOn: Binding(get: { running }, set: { _ in player.toggleRhythm() }),
+                             tint: .green,
+                             accessibilityLabel: "Start or stop the drums and bass")
+                .midiLearnable(.rhythmStartStop)
+                .helpTag(.rhythmStart)
+            StudioToggleChip(title: "SYNC",
+                             isOn: Binding(get: { player.isRhythmArmed }, set: { player.armRhythm($0) }),
+                             tint: .cyan,
+                             accessibilityLabel: "Start the drums and bass with the first pad or strum")
+                .disabled(running)
+                .opacity(running ? 0.45 : 1)
+                .midiLearnable(.rhythmSync)
+                .helpTag(.rhythmSync)
+            // One tempo for auto-strum and the rhythm section. Following a MIDI clock,
+            // it shows the clock's tempo and can't be changed here.
+            let following = player.isFollowingClock
+            StudioReadout(value: Binding(get: { following ? (player.clockTempo ?? player.tempo) : player.tempo },
+                                         set: { if !following { player.setTempo($0) } }),
+                          range: AutoStrum.tempoRange,
+                          defaultValue: AutoStrum.defaultTempo,
+                          unit: "BPM",
+                          accessibilityLabel: following ? "Tempo, from the MIDI clock" : "Tempo",
+                          format: { String(format: following ? "%.1f" : "%.0f", $0) })
+                .disabled(following)
+                .midiLearnable(.tempo)
+                .helpTag(following ? .clockTempo : .tempo)
+            if following {
+                StudioChipLabel(title: "CLOCK", tint: .cyan, look: player.clockTempo == nil ? .off : .on)
+                    .accessibilityLabel(player.clockTempo == nil ? "Waiting for MIDI clock" : "Following MIDI clock")
+                    .helpTag(.clockTempo, instance: "chip")
+            } else {
+                StudioTapButton(title: "TAP") { player.tapTempo() }
+                    .accessibilityLabel("Tap tempo")
+                    .midiLearnable(.tapTempo)
+                    .helpTag(.tapTempo)
+            }
             BeatLights(clock: player.beatClock, beats: player.rhythmStyle.beatsPerBar)
                 .helpTag(.beatLights)
         }

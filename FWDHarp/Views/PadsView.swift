@@ -29,8 +29,14 @@ struct PadsView: View {
                         .frame(width: frame.width, height: frame.height)
                         .offset(x: frame.minX, y: frame.minY)
                 }
+                let hold = layout.holdFrame
+                HoldFace(isOn: player.selection.isHolding, size: hold.size)
+                    .frame(width: hold.width, height: hold.height)
+                    .offset(x: hold.minX, y: hold.minY)
                 MultiTouchSurface(
                     onBegan: { id, point in
+                        // HOLD only keeps or lets go of the chord (Graham, 2026-12-01).
+                        if hold.contains(point) { player.setHolding(!player.selection.isHolding); return }
                         guard let pad = layout.pad(at: point) else { return }
                         touches.begin(id, on: pad, player: player)
                     },
@@ -52,6 +58,10 @@ struct PadsView: View {
                                      instance: pad.rawValue)
                             .offset(x: frame.minX, y: frame.minY)
                     }
+                    Color.clear
+                        .frame(width: hold.width, height: hold.height)
+                        .helpTag(.hold)
+                        .offset(x: hold.minX, y: hold.minY)
                 }
                 if learn.isOn {
                     ForEach(ChordPad.allCases, id: \.self) { pad in
@@ -60,6 +70,9 @@ struct PadsView: View {
                             .frame(width: frame.width, height: frame.height)
                             .offset(x: frame.minX, y: frame.minY)
                     }
+                    MIDILearnOverlay(target: .hold, learn: learn)
+                        .frame(width: hold.width, height: hold.height)
+                        .offset(x: hold.minX, y: hold.minY)
                 }
             }
         }
@@ -153,5 +166,29 @@ private struct PadFace: View {
         .accessibilityElement()
         .accessibilityLabel(pad.modifierTitle ?? chordName ?? label)
         .accessibilityAddTraits(isHeld ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// HOLD, beside the vi pad: a modifier-sized cap, lit orange while on.
+private struct HoldFace: View {
+    let isOn: Bool
+    let size: CGSize
+
+    var body: some View {
+        let corner = size.width * 0.16
+        RoundedRectangle(cornerRadius: corner)
+            .fill(isOn ? AnyShapeStyle(Color.orange)
+                       : AnyShapeStyle(LinearGradient(colors: [StudioStyle.capTop, StudioStyle.capBottom],
+                                                      startPoint: .top, endPoint: .bottom)))
+            .overlay(RoundedRectangle(cornerRadius: corner)
+                .stroke(Color.white.opacity(isOn ? 0.35 : 0.10), lineWidth: 0.5))
+            .shadow(color: .black.opacity(isOn ? 0.2 : 0.55), radius: isOn ? 1 : 3, y: isOn ? 1 : 3)
+            .overlay(Text("HOLD")
+                .font(.system(size: max(11, size.width * 0.2), weight: .bold))
+                .tracking(0.6)
+                .foregroundStyle(isOn ? Color.black.opacity(0.8) : Color(white: 0.75)))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Hold")
+            .accessibilityValue(isOn ? "On" : "Off")
     }
 }

@@ -49,6 +49,10 @@ nonisolated final class Conductor: @unchecked Sendable {
     private var plateNotes: [Int] = []
     private var scale: Set<Int>?
     private var autoSounding: [UInt8] = []
+    /// The band stopped (STOP, or the end of an outro) and auto-strum with it, on the
+    /// same tick (Graham, 2026-12-01: it used to play on after the outro). Quiet until
+    /// a pad is pressed, AUTO is switched on, or the band starts again.
+    private var autoEndedWithBand = false
     /// The pattern's steps for the chord held, worked out when the chord, plate,
     /// scale or pattern change, so each step is a lookup.
     private var autoCycle: [[UInt8]] = []
@@ -122,6 +126,7 @@ nonisolated final class Conductor: @unchecked Sendable {
             self.plateNotes = plateNotes
             self.scale = scale
             if let chord { bassChord = chord }
+            if newPad { autoEndedWithBand = false }
             rebuildAutoCycleLocked()
             if autoEnabled {
                 if chord == nil {
@@ -144,18 +149,21 @@ nonisolated final class Conductor: @unchecked Sendable {
     func retrigger() {
         locked {
             guard autoEnabled, chord != nil else { return }
+            autoEndedWithBand = false
             if pattern == .singleSweep {
                 sweepLocked()
             } else if !rhythmOn {
                 releaseAutoLocked()
                 autoOriginTick = alignedTickLocked(step: autoStepTicks)
             }
+            ensureClockLocked()
         }
     }
 
     func setEnabled(_ on: Bool) {
         locked {
             autoEnabled = on
+            autoEndedWithBand = false
             if !on {
                 releaseAutoLocked()
             } else if chord != nil {
@@ -292,6 +300,7 @@ nonisolated final class Conductor: @unchecked Sendable {
         do {
             guard !rhythmOn else { return }
             rhythmOn = true
+            autoEndedWithBand = false
             introActive = introEnabled
             fillBar = nil
             crashNext = false
@@ -304,11 +313,11 @@ nonisolated final class Conductor: @unchecked Sendable {
         }
     }
 
-    /// STOP: at once, releasing the drums and bass. Auto-strum carries on if it is
-    /// playing.
+    /// STOP: at once, releasing the drums and bass, and auto-strum with them.
     func stopRhythm() {
         locked {
             guard rhythmOn else { return }
+            endAutoWithBandLocked()
             stopRhythmLocked()
             ensureClockLocked()
         }
@@ -366,7 +375,7 @@ nonisolated final class Conductor: @unchecked Sendable {
     private var isEndingLocked: Bool { outroRequested || outroBar != nil || endTick != nil }
 
     private var needsClock: Bool {
-        rhythmOn || (autoEnabled && chord != nil && pattern.isRhythmic)
+        rhythmOn || (autoEnabled && chord != nil && pattern.isRhythmic && !autoEndedWithBand)
     }
 
     private func ensureClockLocked() {
@@ -387,6 +396,12 @@ nonisolated final class Conductor: @unchecked Sendable {
         clockRunning = false
         clockGeneration &+= 1
         releaseAutoLocked()
+    }
+
+    private func endAutoWithBandLocked() {
+        guard autoEnabled, pattern.isRhythmic else { return }
+        releaseAutoLocked()
+        autoEndedWithBand = true
     }
 
     private func releaseAutoLocked() {
@@ -500,8 +515,8 @@ nonisolated final class Conductor: @unchecked Sendable {
                 endTick = tick + 2 * Self.ticksPerBeat
                 strikeLocked(DrumVoice.crash.note, velocity: 118, releaseTick: tick + Self.ticksPerBeat)
                 strikeLocked(DrumVoice.kick.note, velocity: 118, releaseTick: tick + Self.ticksPerBeat)
-                // Auto-strum's Style part ends on the chord with them.
-                if autoEnabled, pattern == .style, chord != nil {
+                // Auto-strum ends on the chord with them, whatever its pattern.
+                if autoEnabled, pattern.isRhythmic, chord != nil {
                     releaseAutoLocked()
                     for note in styleFigure {
                         router.stop(.auto, note: note)
@@ -521,6 +536,7 @@ nonisolated final class Conductor: @unchecked Sendable {
         }
         if let end = endTick {
             if tick >= end {
+                endAutoWithBandLocked()
                 stopRhythmLocked()
                 ensureClockLocked()
             }
@@ -636,7 +652,9 @@ nonisolated final class Conductor: @unchecked Sendable {
     }
 
     private func playAutoLocked(_ tick: Int) {
-        guard autoEnabled, chord != nil, pattern.isRhythmic else { return }
+        guard autoEnabled, chord != nil, pattern.isRhythmic, !autoEndedWithBand else { return }
+        // After the outro's final hit, its chord rings until the band stops.
+        if rhythmOn, endTick != nil { return }
         if pattern == .style { playStyleAutoLocked(tick); return }
         let origin = rhythmOn ? rhythmStartTick : autoOriginTick
         let at = tick - origin
