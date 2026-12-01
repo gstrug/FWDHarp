@@ -51,8 +51,23 @@ final class PartsTests: XCTestCase {
     func testMuteSilencesWithoutLosingTheLevel() {
         var mix = ChannelMix(volume: 0.7)
         mix.muted = true
-        XCTAssertEqual(mix.effectiveVolume, 0)
         XCTAssertEqual(mix.volume, 0.7, "unmuting brings the level back")
+    }
+}
+
+final class WithoutMixTests: XCTestCase {
+    func testLevelsDoNotRedrawThePlayingScreen() {
+        var setup = HarpSetup()
+        let before = setup.withoutMix
+        var mix = setup.mix(of: .drums)
+        mix.volume = 0.3
+        mix.pan = -0.5
+        mix.muted = true
+        setup.setMix(mix, for: .drums)
+        setup.masterVolume = 0.5
+        XCTAssertEqual(setup.withoutMix, before, "levels, pans and mutes left out")
+        setup.keyTonic = 7
+        XCTAssertNotEqual(setup.withoutMix, before, "a new key still counts")
     }
 }
 

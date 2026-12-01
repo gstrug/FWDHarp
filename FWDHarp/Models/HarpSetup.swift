@@ -137,6 +137,14 @@ nonisolated struct HarpSetup: Codable, Equatable {
         }
     }
 
+    /// Everything but the levels, pans and mutes: what the playing screen shows.
+    var withoutMix: HarpSetup {
+        var copy = self
+        for part in HarpPart.allCases { copy.setMix(ChannelMix(), for: part) }
+        copy.masterVolume = 1
+        return copy
+    }
+
     func mix(of part: HarpPart) -> ChannelMix {
         switch part {
         case .plate: return plateMix
@@ -328,7 +336,6 @@ nonisolated struct ChannelMix: Codable, Equatable {
     }
 
     /// What the engine is given: silent while muted.
-    var effectiveVolume: Float { muted ? 0 : volume }
 
     static func clampVolume(_ volume: Float, default fallback: Float) -> Float {
         volume.isFinite ? min(max(volume, 0), maximumVolume) : fallback

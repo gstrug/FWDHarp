@@ -75,9 +75,19 @@ final class HarpPlayer: ObservableObject {
             // (2026-12-01); HOLD only keeps the chord.
         }
         strummer.onClockTempo = { [weak self] bpm in self?.clockTempo = bpm }
-        // Redraw when the key (in the store's setup) changes.
-        store.objectWillChange
-            .sink { [weak self] _ in self?.objectWillChange.send() }
+        // Redraw when the setup changes (key, scale, sounds …), or loading or a notice
+        // does — but not for levels, pans, mutes and solos: the faders and the mixer
+        // watch those themselves, and a live fader dragged above the pads must not
+        // redraw the whole screen on every movement (2026-12-01).
+        store.$setup
+            .map(\.withoutMix)
+            .removeDuplicates()
+            .map { _ in () }
+            .merge(with: store.$isLoading.map { _ in () },
+                   store.$loadingName.map { _ in () },
+                   store.$notice.map { _ in () })
+            .dropFirst(4)
+            .sink { [weak self] in self?.objectWillChange.send() }
             .store(in: &cancellables)
     }
 
@@ -178,14 +188,6 @@ final class HarpPlayer: ObservableObject {
     /// always opens with it off.
     func setHolding(_ on: Bool) {
         selection.setHolding(on)
-        syncAutoStrum(newPad: false)
-    }
-
-    /// STOP: let go of the chord Hold is keeping, so auto-strum's pattern ends and the
-    /// plate goes quiet until the next pad. Hold stays on; notes ringing on the plate
-    /// finish as they would.
-    func stopKeptChord() {
-        selection.releaseKept()
         syncAutoStrum(newPad: false)
     }
 
