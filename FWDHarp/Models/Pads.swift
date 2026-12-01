@@ -152,14 +152,13 @@ nonisolated struct PadLayout: Equatable {
         ChordPad.allCases.first { frame(of: $0).contains(point) }
     }
 
-    /// HOLD, a modifier-sized pad to the right of vi (Graham, 2026-12-01), level with
-    /// the middle of that row.
-    static let holdPosition = CGPoint(x: 3.3, y: 1.1 + (0.94 - 0.78) / 2)
-
-    var holdFrame: CGRect {
-        let side = unit * 0.78
-        return CGRect(x: origin.x + Self.holdPosition.x * unit, y: origin.y + Self.holdPosition.y * unit,
-                      width: side, height: side)
+    /// HOLD, `size` points (the TAP button's), in the top row beside V, centred over
+    /// sus4 (Graham, 2026-12-01).
+    func holdFrame(size: CGSize) -> CGRect {
+        let sus4 = frame(of: .sus4)
+        let five = frame(of: .five)
+        return CGRect(x: sus4.midX - size.width / 2, y: five.midY - size.height / 2,
+                      width: size.width, height: size.height)
     }
 }
 

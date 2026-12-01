@@ -103,7 +103,7 @@ enum HelpTopic: String {
         case .autoStrum:
             return "With AUTO lit, pressing a chord pad plays the pattern for you, in time. Without it, the pads only choose the chord and the plate makes the sound."
         case .hold:
-            return "Keeps the last chord after you lift your hand, so auto-strum (or the plate) carries on with it until another pad is pressed. Tap a kept 7th or sus again to take it off. Turning HOLD off lets the chord go. It sits beside the vi pad."
+            return "Keeps the last chord after you lift your hand, so auto-strum (or the plate) carries on with it until another pad is pressed. Tap a kept 7th or sus again to take it off. Turning HOLD off lets the chord go. It sits beside the V pad, above sus4."
         case .autoPattern:
             return "What auto-strum plays. Style plays the rhythm style's own harp part; the others are arpeggios up, down and up-and-down (over one or two octaves), block chords, bass and chord, or a single sweep each time a pad is pressed."
         case .tempo:

@@ -22,6 +22,8 @@ import UIKit
 // or the next drag starting from a stale position.
 
 enum StudioStyle {
+    /// TAP, FILL and HOLD: one width, so rows keep their shape (Graham, 2026-12-01).
+    static let tapButtonSize = CGSize(width: 68, height: 34)
     static let trackTop = Color(white: 0.04)
     static let trackBottom = Color(white: 0.11)
     static let capTop = Color(white: 0.36)
@@ -481,13 +483,18 @@ struct StudioReadout: View {
     var travel: CGFloat = 600
     var accessibilityLabel: String = "Value"
     var onTap: (() -> Void)? = nil
+    /// The widest value it shows ("000"), so its width never changes with the value.
+    var widest: String? = nil
     let format: (Double) -> String
 
     @GestureState private var drag: DragTrack? = nil
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Text(format(value))
+            ZStack(alignment: .trailing) {
+                if let widest { Text(widest).hidden() }
+                Text(format(value))
+            }
                 .font(.system(size: 20, weight: .semibold, design: .monospaced))
                 .foregroundStyle(StudioStyle.displayText)
                 .shadow(color: Color.accentColor.opacity(0.6), radius: 3)
@@ -548,9 +555,9 @@ struct StudioTapButton: View {
                     .font(.system(size: 11, weight: .bold))
                     .tracking(0.8)
                     .foregroundStyle(Color(white: 0.87))
+                    .lineLimit(1)
             }
-            .padding(.horizontal, 11)
-            .frame(height: 34)
+            .frame(width: StudioStyle.tapButtonSize.width, height: StudioStyle.tapButtonSize.height)
             .background(
                 RoundedRectangle(cornerRadius: 9)
                     .fill(LinearGradient(colors: [StudioStyle.capTop, StudioStyle.capBottom],
@@ -601,9 +608,15 @@ struct StudioChipLabel: View {
     /// Off: dim. `status` draws the FX in-between look — tinted text on a tinted wash.
     enum Look { case on, off, status }
     let look: Look
+    /// Other titles this chip shows (START / STOP): it takes the widest one's width,
+    /// so nothing beside it moves when the title changes.
+    var sameWidthAs: [String] = []
 
     var body: some View {
-        Text(title)
+        ZStack {
+            ForEach(sameWidthAs, id: \.self) { Text($0).hidden() }
+            Text(title)
+        }
             .font(.caption.bold())
             .foregroundStyle(look == .on ? Color.black.opacity(0.85)
                              : look == .status ? tint : Color(white: 0.75))
@@ -631,9 +644,10 @@ struct StudioToggleChip: View {
     @Binding var isOn: Bool
     let tint: Color
     var accessibilityLabel: String
+    var sameWidthAs: [String] = []
 
     var body: some View {
-        StudioChipLabel(title: title, tint: tint, look: isOn ? .on : .off)
+        StudioChipLabel(title: title, tint: tint, look: isOn ? .on : .off, sameWidthAs: sameWidthAs)
             .onTapGesture { isOn.toggle() }
             .accessibilityElement()
             .accessibilityAddTraits(.isButton)

@@ -29,8 +29,8 @@ struct PadsView: View {
                         .frame(width: frame.width, height: frame.height)
                         .offset(x: frame.minX, y: frame.minY)
                 }
-                let hold = layout.holdFrame
-                HoldFace(isOn: player.selection.isHolding, size: hold.size)
+                let hold = layout.holdFrame(size: StudioStyle.tapButtonSize)
+                HoldFace(isOn: player.selection.isHolding)
                     .frame(width: hold.width, height: hold.height)
                     .offset(x: hold.minX, y: hold.minY)
                 MultiTouchSurface(
@@ -169,26 +169,32 @@ private struct PadFace: View {
     }
 }
 
-/// HOLD, beside the vi pad: a modifier-sized cap, lit orange while on.
+/// HOLD: the TAP button's look and size, lit orange while on.
 private struct HoldFace: View {
     let isOn: Bool
-    let size: CGSize
 
     var body: some View {
-        let corner = size.width * 0.16
-        RoundedRectangle(cornerRadius: corner)
-            .fill(isOn ? AnyShapeStyle(Color.orange)
-                       : AnyShapeStyle(LinearGradient(colors: [StudioStyle.capTop, StudioStyle.capBottom],
-                                                      startPoint: .top, endPoint: .bottom)))
-            .overlay(RoundedRectangle(cornerRadius: corner)
-                .stroke(Color.white.opacity(isOn ? 0.35 : 0.10), lineWidth: 0.5))
-            .shadow(color: .black.opacity(isOn ? 0.2 : 0.55), radius: isOn ? 1 : 3, y: isOn ? 1 : 3)
-            .overlay(Text("HOLD")
-                .font(.system(size: max(11, size.width * 0.2), weight: .bold))
-                .tracking(0.6)
-                .foregroundStyle(isOn ? Color.black.opacity(0.8) : Color(white: 0.75)))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Hold")
-            .accessibilityValue(isOn ? "On" : "Off")
+        HStack(spacing: 6) {
+            Circle()
+                .fill(isOn ? Color.orange : Color(white: 0.3))
+                .frame(width: 6, height: 6)
+                .shadow(color: isOn ? .orange : .clear, radius: 3)
+            Text("HOLD")
+                .font(.system(size: 11, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(isOn ? Color.orange : Color(white: 0.87))
+        }
+        .frame(width: StudioStyle.tapButtonSize.width, height: StudioStyle.tapButtonSize.height)
+        .background(
+            RoundedRectangle(cornerRadius: 9)
+                .fill(LinearGradient(colors: [StudioStyle.capTop, StudioStyle.capBottom],
+                                     startPoint: .top, endPoint: .bottom))
+        )
+        .overlay(RoundedRectangle(cornerRadius: 9)
+            .stroke(isOn ? Color.orange.opacity(0.8) : Color.white.opacity(0.10), lineWidth: isOn ? 1 : 0.5))
+        .shadow(color: .black.opacity(0.55), radius: 2, y: 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Hold")
+        .accessibilityValue(isOn ? "On" : "Off")
     }
 }

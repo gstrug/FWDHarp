@@ -467,7 +467,7 @@ private struct AutoStrumBar: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Text(player.autoStrumPattern.title)
+                    WidestText(player.autoStrumPattern.title, all: AutoStrumPattern.allCases.map(\.title))
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(StudioStyle.displayText)
                     Image(systemName: "chevron.down")
@@ -512,7 +512,7 @@ private struct RhythmControls: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Text(player.rhythmStyle.title)
+                    WidestText(player.rhythmStyle.title, all: RhythmStyle.allCases.map(\.title))
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(StudioStyle.displayText)
                     Image(systemName: "chevron.down")
@@ -529,14 +529,16 @@ private struct RhythmControls: View {
                 StudioToggleChip(title: "OUTRO",
                                  isOn: Binding(get: { player.rhythm.outro }, set: { _ in player.outro() }),
                                  tint: .orange,
-                                 accessibilityLabel: "Play the ending and stop")
+                                 accessibilityLabel: "Play the ending and stop",
+                                 sameWidthAs: ["INTRO", "OUTRO"])
                     .midiLearnable(.introOutro)
                     .helpTag(.outro)
             } else {
                 StudioToggleChip(title: "INTRO",
                                  isOn: Binding(get: { player.rhythmIntro }, set: { player.setRhythmIntro($0) }),
                                  tint: .orange,
-                                 accessibilityLabel: "Play the style's intro bar first")
+                                 accessibilityLabel: "Play the style's intro bar first",
+                                 sameWidthAs: ["INTRO", "OUTRO"])
                     .allowsHitTesting(!running)
                     .midiLearnable(.introOutro)
                     .helpTag(.intro)
@@ -573,7 +575,8 @@ private struct TransportBar: View {
             StudioToggleChip(title: running ? "STOP" : "START",
                              isOn: Binding(get: { running }, set: { _ in player.toggleRhythm() }),
                              tint: .green,
-                             accessibilityLabel: "Start or stop the drums and bass")
+                             accessibilityLabel: "Start or stop the drums and bass",
+                             sameWidthAs: ["START", "STOP"])
                 .midiLearnable(.rhythmStartStop)
                 .helpTag(.rhythmStart)
             StudioToggleChip(title: "SYNC",
@@ -593,20 +596,25 @@ private struct TransportBar: View {
                           defaultValue: AutoStrum.defaultTempo,
                           unit: "BPM",
                           accessibilityLabel: following ? "Tempo, from the MIDI clock" : "Tempo",
+                          widest: "000.0",
                           format: { String(format: following ? "%.1f" : "%.0f", $0) })
                 .disabled(following)
                 .midiLearnable(.tempo)
                 .helpTag(following ? .clockTempo : .tempo)
-            if following {
-                StudioChipLabel(title: "CLOCK", tint: .cyan, look: player.clockTempo == nil ? .off : .on)
-                    .accessibilityLabel(player.clockTempo == nil ? "Waiting for MIDI clock" : "Following MIDI clock")
-                    .helpTag(.clockTempo, instance: "chip")
-            } else {
-                StudioTapButton(title: "TAP") { player.tapTempo() }
-                    .accessibilityLabel("Tap tempo")
-                    .midiLearnable(.tapTempo)
-                    .helpTag(.tapTempo)
+            // TAP, or CLOCK while following one, in a slot of one width.
+            Group {
+                if following {
+                    StudioChipLabel(title: "CLOCK", tint: .cyan, look: player.clockTempo == nil ? .off : .on)
+                        .accessibilityLabel(player.clockTempo == nil ? "Waiting for MIDI clock" : "Following MIDI clock")
+                        .helpTag(.clockTempo, instance: "chip")
+                } else {
+                    StudioTapButton(title: "TAP") { player.tapTempo() }
+                        .accessibilityLabel("Tap tempo")
+                        .midiLearnable(.tapTempo)
+                        .helpTag(.tapTempo)
+                }
             }
+            .frame(width: StudioStyle.tapButtonSize.width, alignment: .leading)
             BeatLights(clock: player.beatClock, beats: player.rhythmStyle.beatsPerBar)
                 .helpTag(.beatLights)
         }
@@ -690,7 +698,7 @@ private struct OctaveStepper: View {
             Text(value > 0 ? "+\(value)" : "\(value)")
                 .font(.system(size: 15, weight: .semibold, design: .monospaced))
                 .foregroundStyle(StudioStyle.displayText)
-                .frame(minWidth: 22)
+                .frame(width: 26)
                 .accessibilityLabel("\(name) \(value)")
             button("chevron.up", by: 1, enabled: value < StrumPlate.octaveShiftRange.upperBound)
         }
