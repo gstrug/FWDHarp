@@ -392,3 +392,8 @@ and quarantine (`Store/SongPersistence.swift`). Bring each with its tests.
   hook in HarpPlayer is gone. Conductor.autoEndedWithBand: STOP and the outro's end
   stop auto-strum on the same tick (final hit = chord for every rhythmic pattern);
   cleared by a new pad, retrigger, AUTO on or START.
+  Same day: fixed widths so rows never change shape — WidestText for the pattern and
+  rhythm style menus, StudioChipLabel/StudioToggleChip `sameWidthAs` (START/STOP,
+  INTRO/OUTRO), StudioReadout `widest` ("000.0" tempo), TAP/CLOCK one slot,
+  StudioStyle.tapButtonSize 68×34 for TAP, FILL and HOLD. HOLD now
+  PadLayout.holdFrame(size:): top row, centred over sus4 (beside V).
