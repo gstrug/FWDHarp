@@ -397,3 +397,8 @@ and quarantine (`Store/SongPersistence.swift`). Bring each with its tests.
   INTRO/OUTRO), StudioReadout `widest` ("000.0" tempo), TAP/CLOCK one slot,
   StudioStyle.tapButtonSize 68×34 for TAP, FILL and HOLD. HOLD now
   PadLayout.holdFrame(size:): top row, centred over sus4 (beside V).
+- 2026-12-01: every scale needs a pad (StrumPlate.plate returns [] with no chord, as
+  Chord does) and starts on the held chord's ROOT (Melody = the key's mode on that
+  chord: Dm → Dorian, G → Mixolydian); Chromatic too (no longer fixed on the key).
+  StrumPlateView/StringLine Emphasis: with a scale, root brightest, chord tones bright,
+  passing notes dim. Graham asked for consistency; "centring strongly" = modes.
